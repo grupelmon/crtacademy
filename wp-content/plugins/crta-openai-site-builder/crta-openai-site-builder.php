@@ -18,8 +18,8 @@ if ( ! class_exists( 'CRTA_OpenAI_Site_Builder' ) ) {
 
 		public function __construct() {
 			add_action( 'admin_menu', array( $this, 'register_admin_menu' ) );
+			add_action( 'admin_post_crta_generate_plan', array( $this, 'handle_generate_plan' ) );
 			add_action( 'admin_post_crta_build_site', array( $this, 'handle_build_site' ) );
-			add_action( 'wp_ajax_crta_generate_plan_ajax', array( $this, 'handle_generate_plan_ajax' ) );
 		}
 
 		public function register_admin_menu(): void {
@@ -54,8 +54,9 @@ if ( ! class_exists( 'CRTA_OpenAI_Site_Builder' ) ) {
 					</div>
 				<?php endif; ?>
 
-				<form id="crta-generate-plan-form" method="post" style="margin-top:20px;max-width:900px;">
-					<?php wp_nonce_field( self::NONCE_ACTION, 'crta_nonce' ); ?>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-top:20px;max-width:900px;">
+					<?php wp_nonce_field( self::NONCE_ACTION ); ?>
+					<input type="hidden" name="action" value="crta_generate_plan" />
 
 					<table class="form-table" role="presentation">
 						<tbody>
@@ -88,10 +89,7 @@ if ( ! class_exists( 'CRTA_OpenAI_Site_Builder' ) ) {
 						</tbody>
 					</table>
 
-					<p>
-						<button type="button" class="button button-primary" id="crta-generate-plan-button">1) Generar propuesta con OpenAI</button>
-						<span id="crta-generate-plan-status" style="margin-left:10px;"></span>
-					</p>
+					<?php submit_button( '1) Generar propuesta con OpenAI' ); ?>
 				</form>
 
 				<?php if ( ! empty( $last_plan ) ) : ?>
@@ -107,50 +105,14 @@ if ( ! class_exists( 'CRTA_OpenAI_Site_Builder' ) ) {
 					</form>
 				<?php endif; ?>
 			</div>
-			<script>
-				(function () {
-					const form = document.getElementById('crta-generate-plan-form');
-					const button = document.getElementById('crta-generate-plan-button');
-					const status = document.getElementById('crta-generate-plan-status');
-					if (!form || !button || !status) {
-						return;
-					}
-
-					button.addEventListener('click', async function () {
-						const data = new FormData(form);
-						data.append('action', 'crta_generate_plan_ajax');
-						button.disabled = true;
-						status.textContent = 'Generando propuesta con OpenAI...';
-
-						try {
-							const response = await fetch(ajaxurl, {
-								method: 'POST',
-								credentials: 'same-origin',
-								body: data
-							});
-							const payload = await response.json();
-							if (!payload || !payload.success) {
-								throw new Error(payload?.data?.message || 'No se pudo generar la propuesta.');
-							}
-							status.textContent = 'Propuesta generada. Recargando...';
-							window.location = '<?php echo esc_js( admin_url( 'admin.php?page=crta-openai-site-builder&crta_status=success&crta_message=Propuesta+generada+correctamente' ) ); ?>';
-						} catch (error) {
-							status.textContent = '';
-							alert(error.message || 'Error inesperado al generar la propuesta.');
-						} finally {
-							button.disabled = false;
-						}
-					});
-				})();
-			</script>
 			<?php
 		}
 
-		public function handle_generate_plan_ajax(): void {
+		public function handle_generate_plan(): void {
 			if ( ! current_user_can( 'manage_options' ) ) {
-				wp_send_json_error( array( 'message' => 'No autorizado.' ), 403 );
+				wp_die( 'No autorizado.' );
 			}
-			check_ajax_referer( self::NONCE_ACTION, 'crta_nonce' );
+			check_admin_referer( self::NONCE_ACTION );
 
 			$api_key          = isset( $_POST['crta_openai_api_key'] ) ? sanitize_text_field( wp_unslash( $_POST['crta_openai_api_key'] ) ) : '';
 			$site_description = isset( $_POST['crta_site_description'] ) ? sanitize_textarea_field( wp_unslash( $_POST['crta_site_description'] ) ) : '';
@@ -159,7 +121,7 @@ if ( ! class_exists( 'CRTA_OpenAI_Site_Builder' ) ) {
 			$legal_info       = isset( $_POST['crta_legal_info'] ) ? sanitize_textarea_field( wp_unslash( $_POST['crta_legal_info'] ) ) : '';
 
 			if ( empty( $api_key ) || empty( $site_description ) ) {
-				wp_send_json_error( array( 'message' => 'La API key y la descripción son obligatorias.' ), 400 );
+				$this->redirect_with_message( 'error', 'La API key y la descripción son obligatorias.' );
 			}
 
 			update_option( self::OPTION_API_KEY, $api_key );
@@ -168,16 +130,16 @@ if ( ! class_exists( 'CRTA_OpenAI_Site_Builder' ) ) {
 			$plan   = $this->request_openai_json( $api_key, $prompt );
 
 			if ( is_wp_error( $plan ) ) {
-				wp_send_json_error( array( 'message' => $plan->get_error_message() ), 500 );
+				$this->redirect_with_message( 'error', $plan->get_error_message() );
 			}
 
 			$validated_plan = $this->normalize_plan( $plan );
 			if ( empty( $validated_plan['pages'] ) ) {
-				wp_send_json_error( array( 'message' => 'No se recibieron páginas válidas desde OpenAI.' ), 500 );
+				$this->redirect_with_message( 'error', 'No se recibieron páginas válidas desde OpenAI.' );
 			}
 
 			update_option( self::OPTION_LAST_PLAN, $validated_plan );
-			wp_send_json_success( array( 'message' => 'Propuesta generada. Revisa el desglose y confirma la creación.' ) );
+			$this->redirect_with_message( 'success', 'Propuesta generada. Revisa el desglose y confirma la creación.' );
 		}
 
 		public function handle_build_site(): void {
@@ -277,7 +239,7 @@ if ( ! class_exists( 'CRTA_OpenAI_Site_Builder' ) ) {
 
 		private function request_openai_json( string $api_key, string $prompt ) {
 			$response = wp_remote_post(
-				'https://api.openai.com/v1/chat/completions',
+				'https://api.openai.com/v1/responses',
 				array(
 					'timeout' => 60,
 					'headers' => array(
@@ -286,20 +248,8 @@ if ( ! class_exists( 'CRTA_OpenAI_Site_Builder' ) ) {
 					),
 					'body'    => wp_json_encode(
 						array(
-							'model'           => 'gpt-4.1-mini',
-							'response_format' => array(
-								'type' => 'json_object',
-							),
-							'messages'        => array(
-								array(
-									'role'    => 'system',
-									'content' => 'Devuelve siempre JSON válido y estricto.',
-								),
-								array(
-									'role'    => 'user',
-									'content' => $prompt,
-								),
-							),
+							'model' => 'gpt-4.1-mini',
+							'input' => $prompt,
 						)
 					),
 				)
@@ -321,7 +271,23 @@ if ( ! class_exists( 'CRTA_OpenAI_Site_Builder' ) ) {
 				return new WP_Error( 'crta_openai_bad_response', 'Respuesta inválida de OpenAI.' );
 			}
 
-			$text_output = $decoded['choices'][0]['message']['content'] ?? '';
+			$text_output = '';
+			if ( ! empty( $decoded['output'] ) && is_array( $decoded['output'] ) ) {
+				foreach ( $decoded['output'] as $output_item ) {
+					if ( empty( $output_item['content'] ) || ! is_array( $output_item['content'] ) ) {
+						continue;
+					}
+					foreach ( $output_item['content'] as $content_item ) {
+						if ( ! empty( $content_item['text'] ) ) {
+							$text_output .= $content_item['text'];
+						}
+					}
+				}
+			}
+
+			if ( empty( $text_output ) ) {
+				$text_output = $decoded['output_text'] ?? '';
+			}
 
 			if ( empty( $text_output ) ) {
 				return new WP_Error( 'crta_openai_empty_text', 'OpenAI no devolvió contenido de texto.' );
@@ -329,25 +295,10 @@ if ( ! class_exists( 'CRTA_OpenAI_Site_Builder' ) ) {
 
 			$json = json_decode( $text_output, true );
 			if ( ! is_array( $json ) ) {
-				$text_output = $this->extract_json_from_text( $text_output );
-				$json        = json_decode( $text_output, true );
-			}
-
-			if ( ! is_array( $json ) ) {
 				return new WP_Error( 'crta_openai_invalid_json', 'OpenAI no devolvió JSON válido. Respuesta recibida: ' . wp_strip_all_tags( $text_output ) );
 			}
 
 			return $json;
-		}
-
-		private function extract_json_from_text( string $text ): string {
-			$start = strpos( $text, '{' );
-			$end   = strrpos( $text, '}' );
-			if ( false === $start || false === $end || $end <= $start ) {
-				return $text;
-			}
-
-			return substr( $text, $start, $end - $start + 1 );
 		}
 
 		private function normalize_plan( array $plan ): array {
