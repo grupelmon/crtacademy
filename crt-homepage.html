@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CRT Academy - Trading sin complicaciones</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --gold: #C9A84C;
+    --gold-light: #E8C87A;
+    --dark: #0A0A0A;
+    --dark-2: #111111;
+    --dark-3: #1A1A1A;
+    --dark-4: #242424;
+    --white: #F5F2EC;
+    --muted: #888;
+    --font-display: 'Bebas Neue', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+    --font-mono: 'Space Mono', monospace;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--dark);
+    color: var(--white);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 48px;
+    background: rgba(10,10,10,0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(201,168,76,0.15);
+  }
+  .nav-logo {
+    font-family: var(--font-display);
+    font-size: 28px;
+    letter-spacing: 4px;
+    color: var(--gold);
+  }
+  .nav-cta {
+    display: inline-block;
+    padding: 10px 28px;
+    background: var(--gold);
+    color: var(--dark);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-decoration: none;
+    text-transform: uppercase;
+    transition: all 0.2s;
+  }
+  .nav-cta:hover { background: var(--gold-light); }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 140px 48px 80px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 70% 60% at 80% 50%, rgba(201,168,76,0.07) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 24px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .hero-tag::before {
+    content: '';
+    display: inline-block;
+    width: 40px; height: 1px;
+    background: var(--gold);
+  }
+  .hero h1 {
+    font-family: var(--font-display);
+    font-size: clamp(72px, 12vw, 140px);
+    line-height: 0.92;
+    letter-spacing: 2px;
+    margin-bottom: 32px;
+  }
+  .hero h1 .accent { color: var(--gold); }
+  .hero-sub {
+    font-size: 18px;
+    font-weight: 300;
+    color: rgba(245,242,236,0.65);
+    max-width: 480px;
+    margin-bottom: 48px;
+    line-height: 1.7;
+  }
+  .hero-actions { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  .btn-primary {
+    display: inline-block;
+    padding: 18px 48px;
+    background: var(--gold);
+    color: var(--dark);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-decoration: none;
+    text-transform: uppercase;
+    transition: all 0.2s;
+  }
+  .btn-primary:hover { background: var(--gold-light); transform: translateY(-2px); }
+  .btn-ghost {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 18px 32px;
+    border: 1px solid rgba(201,168,76,0.3);
+    color: var(--gold);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    letter-spacing: 2px;
+    text-decoration: none;
+    text-transform: uppercase;
+    transition: all 0.2s;
+  }
+  .btn-ghost:hover { border-color: var(--gold); background: rgba(201,168,76,0.05); }
+
+  .hero-stats {
+    position: absolute; bottom: 60px; right: 48px;
+    display: flex; gap: 48px;
+  }
+  .stat-item { text-align: right; }
+  .stat-num {
+    font-family: var(--font-display);
+    font-size: 42px;
+    color: var(--gold);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .stat-label {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-family: var(--font-mono);
+  }
+
+  /* TICKER */
+  .ticker {
+    background: var(--gold);
+    color: var(--dark);
+    padding: 12px 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .ticker-inner {
+    display: inline-block;
+    animation: ticker 25s linear infinite;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 3px;
+  }
+  @keyframes ticker {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+
+  /* SECTION BASE */
+  section { padding: 100px 48px; }
+  .section-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .section-tag::before {
+    content: '';
+    display: inline-block;
+    width: 32px; height: 1px;
+    background: var(--gold);
+  }
+  .section-title {
+    font-family: var(--font-display);
+    font-size: clamp(42px, 6vw, 72px);
+    line-height: 1;
+    letter-spacing: 1px;
+    margin-bottom: 20px;
+  }
+  .section-title .accent { color: var(--gold); }
+
+  /* WHAT IS CRT */
+  .what-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    align-items: center;
+    margin-top: 60px;
+  }
+  .what-text p {
+    color: rgba(245,242,236,0.65);
+    font-size: 17px;
+    line-height: 1.8;
+    margin-bottom: 24px;
+  }
+  .what-image-block {
+    background: var(--dark-3);
+    border: 1px solid rgba(201,168,76,0.15);
+    aspect-ratio: 4/3;
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column;
+    gap: 12px;
+    position: relative;
+    overflow: hidden;
+  }
+  .what-image-block::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  }
+  .img-placeholder-icon {
+    font-size: 32px;
+    opacity: 0.2;
+  }
+  .img-placeholder-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  /* PILLARS */
+  .pillars { background: var(--dark-2); }
+  .pillars-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+    margin-top: 60px;
+  }
+  .pillar-card {
+    background: var(--dark-3);
+    padding: 40px 32px;
+    border-top: 2px solid transparent;
+    transition: border-color 0.3s;
+    position: relative;
+  }
+  .pillar-card:hover { border-color: var(--gold); }
+  .pillar-num {
+    font-family: var(--font-display);
+    font-size: 72px;
+    color: rgba(201,168,76,0.12);
+    line-height: 1;
+    margin-bottom: 16px;
+  }
+  .pillar-title {
+    font-family: var(--font-display);
+    font-size: 28px;
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+    color: var(--white);
+  }
+  .pillar-desc {
+    font-size: 15px;
+    color: rgba(245,242,236,0.55);
+    line-height: 1.7;
+  }
+
+  /* MENTOR */
+  .mentor-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    align-items: center;
+    margin-top: 60px;
+  }
+  .mentor-image-wrap {
+    position: relative;
+  }
+  .mentor-photo {
+    background: var(--dark-3);
+    border: 1px solid rgba(201,168,76,0.2);
+    aspect-ratio: 3/4;
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column; gap: 12px;
+    position: relative;
+    overflow: hidden;
+  }
+  .mentor-photo::before {
+    content: '';
+    position: absolute; bottom: 0; left: 0;
+    width: 60%; height: 60%;
+    background: radial-gradient(ellipse at bottom left, rgba(201,168,76,0.08) 0%, transparent 70%);
+  }
+  .mentor-badge {
+    position: absolute;
+    bottom: -20px; right: -20px;
+    background: var(--gold);
+    color: var(--dark);
+    padding: 16px 24px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    line-height: 1.5;
+  }
+  .mentor-info .name {
+    font-family: var(--font-display);
+    font-size: 52px;
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+  .mentor-info .title-role {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--gold);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 32px;
+  }
+  .mentor-info p {
+    color: rgba(245,242,236,0.65);
+    font-size: 16px;
+    line-height: 1.8;
+    margin-bottom: 20px;
+  }
+  .mentor-social {
+    display: inline-flex; align-items: center; gap: 10px;
+    margin-top: 24px;
+    padding: 12px 24px;
+    border: 1px solid rgba(201,168,76,0.3);
+    color: var(--gold);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-decoration: none;
+    text-transform: uppercase;
+    transition: all 0.2s;
+  }
+  .mentor-social:hover { border-color: var(--gold); background: rgba(201,168,76,0.05); }
+
+  /* LIVE SESSIONS */
+  .sessions { background: var(--dark-2); }
+  .sessions-intro {
+    color: rgba(245,242,236,0.65);
+    font-size: 18px;
+    max-width: 600px;
+    line-height: 1.7;
+    margin-bottom: 60px;
+  }
+  .sessions-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 48px;
+    align-items: start;
+  }
+  .session-list { display: flex; flex-direction: column; gap: 2px; }
+  .session-item {
+    display: flex; align-items: center; gap: 20px;
+    background: var(--dark-3);
+    padding: 20px 24px;
+    border-left: 2px solid transparent;
+    transition: border-color 0.2s;
+  }
+  .session-item:hover { border-color: var(--gold); }
+  .session-dot {
+    width: 8px; height: 8px;
+    background: var(--gold);
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .session-day {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--gold);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    width: 80px;
+    flex-shrink: 0;
+  }
+  .session-name {
+    font-size: 15px;
+    color: var(--white);
+    font-weight: 500;
+  }
+  .session-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+    font-family: var(--font-mono);
+  }
+  .sessions-image {
+    background: var(--dark-3);
+    border: 1px solid rgba(201,168,76,0.15);
+    aspect-ratio: 16/10;
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column; gap: 12px;
+  }
+
+  /* MARKETS */
+  .markets-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2px;
+    margin-top: 60px;
+  }
+  .market-card {
+    background: var(--dark-3);
+    padding: 32px 24px;
+    text-align: center;
+    transition: background 0.2s;
+  }
+  .market-card:hover { background: var(--dark-4); }
+  .market-icon {
+    font-size: 36px;
+    margin-bottom: 12px;
+    display: block;
+  }
+  .market-name {
+    font-family: var(--font-display);
+    font-size: 22px;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+  .market-desc {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* OPERATIONS */
+  .operations { background: var(--dark-2); }
+  .ops-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 48px;
+    margin-top: 60px;
+  }
+  .ops-image {
+    background: var(--dark-3);
+    border: 1px solid rgba(201,168,76,0.15);
+    aspect-ratio: 16/9;
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column; gap: 12px;
+  }
+  .ops-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--gold);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    text-align: center;
+    margin-top: 16px;
+  }
+
+  /* PRICING */
+  .pricing { text-align: center; }
+  .pricing .section-tag { justify-content: center; }
+  .pricing .section-tag::before { display: none; }
+  .price-card {
+    display: inline-block;
+    margin-top: 60px;
+    background: var(--dark-3);
+    border: 1px solid rgba(201,168,76,0.25);
+    padding: 60px 80px;
+    position: relative;
+    max-width: 600px;
+    width: 100%;
+  }
+  .price-card::before {
+    content: 'ACCESO COMPLETO';
+    position: absolute; top: -1px; left: 50%; transform: translateX(-50%);
+    background: var(--gold);
+    color: var(--dark);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    padding: 6px 20px;
+    white-space: nowrap;
+  }
+  .price-amount {
+    font-family: var(--font-display);
+    font-size: 100px;
+    color: var(--gold);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .price-period {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 40px;
+  }
+  .price-features {
+    list-style: none;
+    text-align: left;
+    margin-bottom: 40px;
+  }
+  .price-features li {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    font-size: 15px;
+    color: rgba(245,242,236,0.8);
+  }
+  .price-features li::before {
+    content: '→';
+    color: var(--gold);
+    font-family: var(--font-mono);
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .price-unique {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--gold);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-top: 24px;
+    padding-top: 24px;
+    border-top: 1px solid rgba(201,168,76,0.2);
+    font-style: italic;
+  }
+
+  /* FINAL CTA */
+  .final-cta {
+    background: var(--gold);
+    color: var(--dark);
+    text-align: center;
+    padding: 100px 48px;
+  }
+  .final-cta h2 {
+    font-family: var(--font-display);
+    font-size: clamp(48px, 8vw, 96px);
+    line-height: 0.95;
+    letter-spacing: 2px;
+    margin-bottom: 32px;
+  }
+  .final-cta p {
+    font-size: 18px;
+    max-width: 500px;
+    margin: 0 auto 40px;
+    opacity: 0.75;
+    line-height: 1.7;
+  }
+  .btn-dark {
+    display: inline-block;
+    padding: 18px 56px;
+    background: var(--dark);
+    color: var(--gold);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-decoration: none;
+    text-transform: uppercase;
+    transition: all 0.2s;
+  }
+  .btn-dark:hover { background: #1a1a1a; }
+
+  /* FOOTER */
+  footer {
+    background: var(--dark);
+    padding: 40px 48px;
+    border-top: 1px solid rgba(201,168,76,0.1);
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 16px;
+  }
+  .footer-logo {
+    font-family: var(--font-display);
+    font-size: 24px;
+    letter-spacing: 4px;
+    color: var(--gold);
+  }
+  .footer-copy {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  @media (max-width: 900px) {
+    nav { padding: 16px 24px; }
+    section { padding: 70px 24px; }
+    .hero { padding: 120px 24px 60px; }
+    .hero-stats { position: static; flex-direction: row; flex-wrap: wrap; gap: 24px; margin-top: 48px; }
+    .stat-item { text-align: left; }
+    .what-grid, .mentor-grid, .sessions-layout { grid-template-columns: 1fr; gap: 40px; }
+    .pillars-grid, .markets-grid { grid-template-columns: 1fr 1fr; }
+    .ops-grid { grid-template-columns: 1fr; }
+    .price-card { padding: 48px 32px; }
+    footer { flex-direction: column; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">CRT ACADEMY</div>
+  <a href="#acceso" class="nav-cta">Unirse ahora</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-tag">Trading profesional · sin indicadores</div>
+  <h1>TRADING<br><span class="accent">PURO.</span><br>SIN RUIDO.</h1>
+  <p class="hero-sub">La metodología CRT te enseña a leer el mercado como los profesionales: solo highs, solo lows, solo claridad.</p>
+  <div class="hero-actions">
+    <a href="#acceso" class="btn-primary">Acceder a la academia</a>
+    <a href="#metodologia" class="btn-ghost">Conocer el método →</a>
+  </div>
+  <div class="hero-stats">
+    <div class="stat-item">
+      <div class="stat-num">7+</div>
+      <div class="stat-label">Años de experiencia</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">365</div>
+      <div class="stat-label">Directos al año</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">2</div>
+      <div class="stat-label">Sesiones en vivo/día</div>
+    </div>
+  </div>
+</section>
+
+<!-- TICKER -->
+<div class="ticker">
+  <div class="ticker-inner">
+    &nbsp;&nbsp;FOREX · ÍNDICES · ORO · CRUDO · CFDs · FUTUROS · LONDON SESSION · NEW YORK SESSION · PREVIEW DIARIO · OPERATIVA EN VIVO &nbsp;&nbsp;&nbsp;
+    FOREX · ÍNDICES · ORO · CRUDO · CFDs · FUTUROS · LONDON SESSION · NEW YORK SESSION · PREVIEW DIARIO · OPERATIVA EN VIVO &nbsp;&nbsp;&nbsp;
+  </div>
+</div>
+
+<!-- QUÉ ES CRT -->
+<section id="metodologia">
+  <div class="section-tag">La metodología</div>
+  <h2 class="section-title">LA ESTRATEGIA QUE<br>LO <span class="accent">SIMPLIFICA</span> TODO</h2>
+  <div class="what-grid">
+    <div class="what-text">
+      <p>CRT (Candle Range Theory) es una metodología de trading basada en la simplicidad absoluta. Sin indicadores, sin osciladores, sin ruido. Solo el precio.</p>
+      <p>La clave está en identificar los <strong>highs y lows</strong> del mercado para predecir la dirección con una precisión que te sorprenderá. Es la estrategia que los traders profesionales usan sin revelar.</p>
+      <p>Aprenderás a leer el mercado tal y como es: un juego de oferta y demanda visible en cada vela, en cada estructura.</p>
+      <a href="#acceso" class="btn-primary" style="display:inline-block; margin-top: 16px;">Empezar ahora</a>
+    </div>
+    <div class="what-image-block">
+      <div class="img-placeholder-icon">📊</div>
+      <div class="img-placeholder-label">Imagen: Gráfico con operación CRT</div>
+      <div style="font-family: var(--font-mono); font-size: 10px; color: rgba(136,136,136,0.5); margin-top: 4px; text-align:center; padding: 0 20px;">[Sube aquí una captura de pantalla de una operación CRT en el gráfico]</div>
+    </div>
+  </div>
+</section>
+
+<!-- PILARES -->
+<section class="pillars">
+  <div class="section-tag">Los pilares</div>
+  <h2 class="section-title">POR QUÉ <span class="accent">CRT</span> FUNCIONA</h2>
+  <div class="pillars-grid">
+    <div class="pillar-card">
+      <div class="pillar-num">01</div>
+      <div class="pillar-title">Sin indicadores</div>
+      <p class="pillar-desc">El precio es el único indicador que nunca miente. CRT te enseña a leerlo en su forma más pura, eliminando todo el ruido que confunde a la mayoría de traders.</p>
+    </div>
+    <div class="pillar-card">
+      <div class="pillar-num">02</div>
+      <div class="pillar-title">Highs &amp; Lows</div>
+      <p class="pillar-desc">La estrategia se basa en identificar máximos y mínimos significativos. Una vez lo ves, no puedes dejar de verlo. La dirección del mercado se vuelve obvia.</p>
+    </div>
+    <div class="pillar-card">
+      <div class="pillar-num">03</div>
+      <div class="pillar-title">Alta probabilidad</div>
+      <p class="pillar-desc">CRT es famosa porque permite anticipar la dirección del mercado con una claridad que otras estrategias no ofrecen. Menos señales, mejores entradas.</p>
+    </div>
+  </div>
+</section>
+
+<!-- MENTOR -->
+<section id="mentor" style="background: var(--dark);">
+  <div class="section-tag">El mentor</div>
+  <h2 class="section-title">JESÚS <span class="accent">MAYO</span></h2>
+  <div class="mentor-grid">
+    <div class="mentor-image-wrap">
+      <div class="mentor-photo">
+        <div class="img-placeholder-icon">👤</div>
+        <div class="img-placeholder-label">Foto de Jesús Mayo</div>
+        <div style="font-family: var(--font-mono); font-size: 10px; color: rgba(136,136,136,0.5); margin-top: 4px; text-align:center; padding: 0 20px;">[Sube aquí una foto profesional de Jesús Mayo]</div>
+      </div>
+      <div class="mentor-badge">Trader Intradia<br>+7 años mercados</div>
+    </div>
+    <div class="mentor-info">
+      <p class="name">Jesús Mayo</p>
+      <p class="title-role">Trader Intradia · Fundador CRT Academy</p>
+      <p>Con más de 7 años operando en los mercados financieros de forma profesional, Jesús Mayo no es un teórico. Es un trader activo que opera cada día en los mercados, y comparte en tiempo real cada decisión.</p>
+      <p>Su capacidad como mentor es lo que diferencia CRT Academy. No solo enseña la estrategia: te guía, te corrige y te forma con la paciencia y dedicación de alguien que sabe lo que es empezar desde cero.</p>
+      <p>En CRT Academy encontrarás a un mentor que opera contigo, no por encima de ti.</p>
+      <a href="https://www.instagram.com/jmayo_trader/" target="_blank" class="mentor-social">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+        @jmayo_trader
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- DIRECTOS -->
+<section class="sessions" id="directos">
+  <div class="section-tag">Contenido diario</div>
+  <h2 class="section-title">CADA DÍA,<br><span class="accent">EN VIVO</span></h2>
+  <p class="sessions-intro">La academia más activa del mercado. Directos cada día, operativa en vivo y un preview semanal para que nunca pierdas el contexto del mercado.</p>
+  <div class="sessions-layout">
+    <div class="session-list">
+      <div class="session-item">
+        <div class="session-dot"></div>
+        <div class="session-day">Lun–Vie</div>
+        <div>
+          <div class="session-name">Preview Diario</div>
+          <div class="session-sub">Forex · Índices · Oro · Crudo</div>
+        </div>
+      </div>
+      <div class="session-item">
+        <div class="session-dot"></div>
+        <div class="session-day">Lun–Vie</div>
+        <div>
+          <div class="session-name">Sesión Londres en vivo</div>
+          <div class="session-sub">Operativa en tiempo real</div>
+        </div>
+      </div>
+      <div class="session-item">
+        <div class="session-dot"></div>
+        <div class="session-day">Lun–Vie</div>
+        <div>
+          <div class="session-name">Sesión Nueva York en vivo</div>
+          <div class="session-sub">Operativa en tiempo real</div>
+        </div>
+      </div>
+      <div class="session-item">
+        <div class="session-dot" style="background: var(--gold-light);"></div>
+        <div class="session-day">Domingo</div>
+        <div>
+          <div class="session-name">Preview Semanal</div>
+          <div class="session-sub">Análisis completo de la semana</div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="sessions-image">
+        <div class="img-placeholder-icon">📅</div>
+        <div class="img-placeholder-label">Calendario de Skool</div>
+        <div style="font-family: var(--font-mono); font-size: 10px; color: rgba(136,136,136,0.5); margin-top: 4px; text-align:center; padding: 0 20px;">[Sube aquí una captura del calendario de Skool con los directos]</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MERCADOS -->
+<section id="mercados">
+  <div class="section-tag">Mercados</div>
+  <h2 class="section-title">OPERAMOS <span class="accent">TODO</span></h2>
+  <div class="markets-grid">
+    <div class="market-card">
+      <span class="market-icon">💱</span>
+      <div class="market-name">Forex</div>
+      <div class="market-desc">Los pares de divisas más líquidos del mundo</div>
+    </div>
+    <div class="market-card">
+      <span class="market-icon">📈</span>
+      <div class="market-name">Índices</div>
+      <div class="market-desc">S&P 500, Nasdaq, DAX y más</div>
+    </div>
+    <div class="market-card">
+      <span class="market-icon">🥇</span>
+      <div class="market-name">Oro</div>
+      <div class="market-desc">El activo refugio por excelencia</div>
+    </div>
+    <div class="market-card">
+      <span class="market-icon">🛢️</span>
+      <div class="market-name">Crudo</div>
+      <div class="market-desc">CFDs y futuros sobre petróleo</div>
+    </div>
+  </div>
+  <div style="margin-top: 24px; display: flex; gap: 2px;">
+    <div style="flex:1; background: var(--dark-3); padding: 20px 24px; text-align:center;">
+      <div style="font-family: var(--font-mono); font-size: 11px; letter-spacing: 3px; color: var(--gold); text-transform: uppercase; margin-bottom: 6px;">Instrumento</div>
+      <div style="font-family: var(--font-display); font-size: 28px;">CFDs</div>
+    </div>
+    <div style="flex:1; background: var(--dark-4); padding: 20px 24px; text-align:center;">
+      <div style="font-family: var(--font-mono); font-size: 11px; letter-spacing: 3px; color: var(--gold); text-transform: uppercase; margin-bottom: 6px;">Instrumento</div>
+      <div style="font-family: var(--font-display); font-size: 28px;">Futuros</div>
+    </div>
+  </div>
+</section>
+
+<!-- OPERATIVA EN VIVO -->
+<section class="operations">
+  <div class="section-tag">Operativa real</div>
+  <h2 class="section-title">VE CÓMO SE<br><span class="accent">OPERA</span> DE VERDAD</h2>
+  <p style="color: rgba(245,242,236,0.65); font-size: 17px; max-width: 600px; line-height:1.7; margin-bottom: 60px;">No hay teoría sin práctica. En CRT Academy verás a Jesús operar en directo, explicando cada decisión en tiempo real. Aprenderás viendo, no leyendo.</p>
+  <div class="ops-grid">
+    <div>
+      <div class="ops-image">
+        <div class="img-placeholder-icon">📉</div>
+        <div class="img-placeholder-label">Captura operación en vivo</div>
+        <div style="font-family: var(--font-mono); font-size: 10px; color: rgba(136,136,136,0.5); margin-top: 4px; text-align:center; padding: 0 20px;">[Sube aquí una captura de una operación real]</div>
+      </div>
+      <div class="ops-label">Operación real · Sesión Londres</div>
+    </div>
+    <div>
+      <div class="ops-image">
+        <div class="img-placeholder-icon">🎥</div>
+        <div class="img-placeholder-label">Live con Jesús Mayo</div>
+        <div style="font-family: var(--font-mono); font-size: 10px; color: rgba(136,136,136,0.5); margin-top: 4px; text-align:center; padding: 0 20px;">[Sube aquí una captura de una sesión en directo con Jesús]</div>
+      </div>
+      <div class="ops-label">Directo en tiempo real · Nueva York</div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section id="acceso" class="pricing">
+  <div class="section-tag">Inversión</div>
+  <h2 class="section-title">UN PRECIO.<br><span class="accent">TODO INCLUIDO.</span></h2>
+  <div class="price-card">
+    <div class="price-amount">$1.000</div>
+    <div class="price-period">acceso completo · pago único</div>
+    <ul class="price-features">
+      <li>Preview diario: Forex, Índices, Oro y Crudo</li>
+      <li>Preview semanal todos los domingos</li>
+      <li>Operativa en vivo sesión Londres</li>
+      <li>Operativa en vivo sesión Nueva York</li>
+      <li>Acceso completo a la metodología CRT</li>
+      <li>Trading en CFDs y Futuros</li>
+      <li>Mentoría directa con Jesús Mayo</li>
+      <li>Comunidad de traders activos</li>
+    </ul>
+    <a href="#" class="btn-primary" style="display: block; text-align: center;">Quiero acceder ahora</a>
+    <p class="price-unique">"La única academia de trading que ofrece tanto por tan poco. Y además, es cierto."</p>
+  </div>
+</section>
+
+<!-- FINAL CTA -->
+<section class="final-cta">
+  <h2>EL MERCADO<br>NO ESPERA.</h2>
+  <p>Empieza a operar con claridad. Sin indicadores, sin confusión. Solo precio, estructura y disciplina.</p>
+  <a href="#acceso" class="btn-dark">Unirme a CRT Academy</a>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">CRT ACADEMY</div>
+  <div class="footer-copy">© 2025 CRT Academy · Jesús Mayo · <a href="https://www.instagram.com/jmayo_trader/" style="color: var(--muted); text-decoration: none;">@jmayo_trader</a></div>
+</footer>
+
+</body>
+</html>
